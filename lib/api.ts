@@ -5,7 +5,7 @@ import type { Paginated, Recipe, RecipeSummary } from "./types";
 
 const API_BASE_URL = "https://dummyjson.com/recipes";
 
-export const PAGE_SIZE = 12;
+export const PAGE_SIZE = 24;
 
 const SUMMARY_FIELDS =
   "name,image,cuisine,difficulty,rating,cookTimeMinutes";
@@ -34,6 +34,7 @@ async function get<T>(
 }
 
 // Get recipes with optional search and pagination
+
 export async function getRecipes({
   q,
   page = 1,
@@ -49,12 +50,20 @@ export async function getRecipes({
   const query = q?.trim();
 
   const endpoint = query
-    ? `${API_BASE_URL}/search?q=${encodeURIComponent(query)}`
+    ? `${API_BASE_URL}/search`
     : API_BASE_URL;
 
-  const url =
-    `${endpoint}?limit=${PAGE_SIZE}` +
-    `&skip=${skip}&select=${SUMMARY_FIELDS}`;
+  const params = new URLSearchParams({
+    limit: String(PAGE_SIZE),
+    skip: String(skip),
+    select: SUMMARY_FIELDS,
+  });
+
+  if (query) {
+    params.set("q", query);
+  }
+
+  const url = `${endpoint}?${params.toString()}`;
 
   const data = await get<RecipesResponse<RecipeSummary>>(url);
 
@@ -65,6 +74,7 @@ export async function getRecipes({
     pageSize: PAGE_SIZE,
   };
 }
+
 
 // Get one recipe by ID
 export async function getRecipe(
