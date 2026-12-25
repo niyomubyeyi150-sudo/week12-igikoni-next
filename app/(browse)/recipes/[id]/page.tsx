@@ -18,6 +18,8 @@ import {
   getStaticRecipes,
 } from "@/lib/api";
 
+import FavouriteButton from "@/components/recipes/FavouriteButton";
+
 interface RecipePageProps {
   params: Promise<{
     id: string;
@@ -133,9 +135,17 @@ async function RecipeDetailContent({
             </span>
           </div>
 
-          <h1 className="font-serif text-4xl font-bold leading-tight text-[#392923] sm:text-5xl">
-            {recipe.name}
-          </h1>
+          {/* Recipe title and favourite button */}
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="font-serif text-4xl font-bold leading-tight text-[#392923] sm:text-5xl">
+              {recipe.name}
+            </h1>
+
+            <FavouriteButton
+              recipeId={recipe.id}
+              className="h-12 w-12 shrink-0 border border-[#EADFD2] shadow-sm"
+            />
+          </div>
 
           <p className="mt-5 max-w-xl leading-7 text-[#82736C]">
             Discover the ingredients, preparation and cooking
