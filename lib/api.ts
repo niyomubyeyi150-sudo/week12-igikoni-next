@@ -1,11 +1,13 @@
 
 import "server-only";
 
+import { cacheLife } from "next/cache";
 import type { Paginated, Recipe, RecipeSummary } from "./types";
 
 const API_BASE_URL = "https://dummyjson.com/recipes";
 
-export const PAGE_SIZE = 24;
+export const PAGE_SIZE = 12;
+export const STATIC_RECIPE_COUNT = 30;
 
 const SUMMARY_FIELDS =
   "name,image,cuisine,difficulty,rating,cookTimeMinutes";
@@ -17,14 +19,13 @@ type RecipesResponse<T> = {
   limit: number;
 };
 
-// Reusable API request function
-async function get<T>(
-  url: string,
-  revalidate = 3600
-): Promise<T> {
-  const response = await fetch(url, {
-    next: { revalidate },
-  });
+// Reusable cached API request function
+async function get<T>(url: string): Promise<T> {
+  "use cache";
+
+  cacheLife("hours");
+
+  const response = await fetch(url);
 
   if (!response.ok) {
     throw new Error(`Recipes API error (${response.status})`);
@@ -34,7 +35,6 @@ async function get<T>(
 }
 
 // Get recipes with optional search and pagination
-
 export async function getRecipes({
   q,
   page = 1,
@@ -75,31 +75,47 @@ export async function getRecipes({
   };
 }
 
+// Get the first 30 recipes for static page generation
+export async function getStaticRecipes(): Promise<RecipeSummary[]> {
+  const pages = await Promise.all([
+    getRecipes({ page: 1 }),
+    getRecipes({ page: 2 }),
+    getRecipes({ page: 3 }),
+  ]);
 
-// Get one recipe by ID
-export async function getRecipe(
-  id: string
-): Promise<Recipe | null> {
-  const response = await fetch(`${API_BASE_URL}/${id}`, {
-    next: { revalidate: 3600 },
-  });
+  return pages
+    .flatMap((page) => page.items)
+    .slice(0, STATIC_RECIPE_COUNT);
+}
+
+// Get one recipe by ID, returning null when it doesn't exist
+async function getRecipeById(id: string): Promise<Recipe | null> {
+  "use cache";
+
+  cacheLife("hours");
+
+  const response = await fetch(`${API_BASE_URL}/${id}`);
 
   if (response.status === 404) {
     return null;
   }
 
   if (!response.ok) {
-    throw new Error(
-      `Recipes API error (${response.status})`
-    );
+    throw new Error(`Recipes API error (${response.status})`);
   }
 
   return response.json() as Promise<Recipe>;
 }
 
+export async function getRecipe(
+  id: string
+): Promise<Recipe | null> {
+  return getRecipeById(id);
+}
+
 // Get all recipe tags
 export async function getTags(): Promise<string[]> {
-  return get<string[]>(`${API_BASE_URL}/tags`, 86400);
+  return get<string[]>(`${API_BASE_URL}/tags`);
 }
 
 // Get recipes by tag

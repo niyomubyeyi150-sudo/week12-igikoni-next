@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getRecipes } from "@/lib/api";
 import RecipeGrid from "@/components/recipes/RecipeGrid";
 import SearchBox from "@/components/recipes/SearchBox";
+import Pagination from "@/components/recipes/Pagination";
 
 export const metadata: Metadata = {
   title: "Explore Recipes",
@@ -24,11 +25,18 @@ async function RecipesContent({
   const params = await searchParams;
 
   const query = params.q?.trim() ?? "";
+  const requestedPage = Number(params.page);
+  const currentPage =
+    Number.isInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
 
   const data = await getRecipes({
     q: query,
-    page: Number(params.page) || 1,
+    page: currentPage,
   });
+
+  const totalPages = Math.ceil(data.total / data.pageSize);
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -57,6 +65,11 @@ async function RecipesContent({
       </p>
 
       <RecipeGrid recipes={data.items} />
+
+      <Pagination
+        currentPage={data.page}
+        totalPages={totalPages}
+      />
     </div>
   );
 }
