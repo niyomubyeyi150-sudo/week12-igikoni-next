@@ -1,82 +1,115 @@
 
+import "server-only";
+
 import type { Paginated, Recipe, RecipeSummary } from "./types";
 
 const API_BASE_URL = "https://dummyjson.com/recipes";
 
-// Get all recipes
-export async function getRecipes(): Promise<Paginated<RecipeSummary>> {
-  const response = await fetch(`${API_BASE_URL}?limit=12`);
+export const PAGE_SIZE = 12;
+
+const SUMMARY_FIELDS =
+  "name,image,cuisine,difficulty,rating,cookTimeMinutes";
+
+type RecipesResponse<T> = {
+  recipes: T[];
+  total: number;
+  skip: number;
+  limit: number;
+};
+
+// Reusable API request function
+async function get<T>(
+  url: string,
+  revalidate = 3600
+): Promise<T> {
+  const response = await fetch(url, {
+    next: { revalidate },
+  });
 
   if (!response.ok) {
-    throw new Error("Failed to fetch recipes");
+    throw new Error(`Recipes API error (${response.status})`);
   }
 
-  return response.json();
+  return response.json() as Promise<T>;
 }
 
-// Get one recipe by its ID
-export async function getRecipe(id: string): Promise<Recipe> {
-  const response = await fetch(`${API_BASE_URL}/${id}`);
+// Get recipes with optional search and pagination
+export async function getRecipes({
+  q,
+  page = 1,
+}: {
+  q?: string;
+  page?: number;
+} = {}): Promise<Paginated<RecipeSummary>> {
+  const currentPage = Number.isFinite(page)
+    ? Math.max(1, Math.floor(page))
+    : 1;
 
-  if (!response.ok) {
-    throw new Error("Recipe not found");
-  }
+  const skip = (currentPage - 1) * PAGE_SIZE;
+  const query = q?.trim();
 
-  return response.json();
+  const endpoint = query
+    ? `${API_BASE_URL}/search?q=${encodeURIComponent(query)}`
+    : API_BASE_URL;
+
+  const url =
+    `${endpoint}?limit=${PAGE_SIZE}` +
+    `&skip=${skip}&select=${SUMMARY_FIELDS}`;
+
+  const data = await get<RecipesResponse<RecipeSummary>>(url);
+
+  return {
+    items: data.recipes,
+    total: data.total,
+    page: currentPage,
+    pageSize: PAGE_SIZE,
+  };
 }
 
-// Search recipes by name
-export async function searchRecipes(
-  query: string
-): Promise<Paginated<RecipeSummary>> {
-  const response = await fetch(
-    `${API_BASE_URL}/search?q=${encodeURIComponent(query)}`
-  );
+// Get one recipe by ID
+export async function getRecipe(
+  id: string
+): Promise<Recipe | null> {
+  const response = await fetch(`${API_BASE_URL}/${id}`, {
+    next: { revalidate: 3600 },
+  });
 
-  if (!response.ok) {
-    throw new Error("Failed to search recipes");
+  if (response.status === 404) {
+    return null;
   }
 
-  return response.json();
+  if (!response.ok) {
+    throw new Error(
+      `Recipes API error (${response.status})`
+    );
+  }
+
+  return response.json() as Promise<Recipe>;
 }
 
 // Get all recipe tags
-export async function getRecipeTags(): Promise<string[]> {
-  const response = await fetch(`${API_BASE_URL}/tags`);
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch recipe tags");
-  }
-
-  return response.json();
+export async function getTags(): Promise<string[]> {
+  return get<string[]>(`${API_BASE_URL}/tags`, 86400);
 }
 
 // Get recipes by tag
-export async function getRecipesByTag(
+export async function getByTag(
   tag: string
-): Promise<Paginated<RecipeSummary>> {
-  const response = await fetch(
+): Promise<RecipeSummary[]> {
+  const data = await get<RecipesResponse<RecipeSummary>>(
     `${API_BASE_URL}/tag/${encodeURIComponent(tag)}`
   );
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch recipes by tag");
-  }
-
-  return response.json();
+  return data.recipes;
 }
 
 // Get recipes by meal type
-export async function getRecipesByMealType(
-  mealType: string
-): Promise<Paginated<RecipeSummary>> {
-  const response = await fetch(
-    `${API_BASE_URL}/meal-type/${encodeURIComponent(mealType)}`
+export async function getByMealType(
+  type: string
+): Promise<RecipeSummary[]> {
+  const data = await get<RecipesResponse<RecipeSummary>>(
+    `${API_BASE_URL}/meal-type/${encodeURIComponent(type)}`
   );
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch recipes by meal type");
-  }
-
-  return response.json();
+  return data.recipes;
 }

@@ -1,29 +1,29 @@
 
-export interface RecipeSummary {
+export type RecipeDifficulty = "Easy" | "Medium" | "Hard";
+
+export type RecipeSummary = {
   id: number;
   name: string;
   image: string;
   cuisine: string;
-  difficulty: string;
+  difficulty: RecipeDifficulty;
   rating: number;
-  mealType: string[];
-}
+  cookTimeMinutes: number;
+};
 
-export interface Recipe extends RecipeSummary {
+export type Recipe = RecipeSummary & {
   ingredients: string[];
   instructions: string[];
   prepTimeMinutes: number;
-  cookTimeMinutes: number;
   servings: number;
   caloriesPerServing: number;
   tags: string[];
-  userId: number;
-  reviewCount: number;
-}
+  mealType: string[];
+};
 
-export interface Paginated<T> {
-  recipes: T[];
+export type Paginated<T> = {
+  items: T[];
   total: number;
-  skip: number;
-  limit: number;
-}
+  page: number;
+  pageSize: number;
+};
