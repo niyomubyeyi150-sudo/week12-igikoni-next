@@ -64,7 +64,7 @@ Igikoni was developed to practise the concepts covered in Week 12:
 Clone the repository:
 
 ```bash
-git clone <your-github-repository-url>
+git clone https://github.com/niyomubyeyi150-sudo/week12-igikoni-next.git
 ```
 
 Navigate into the project:
